@@ -3,6 +3,22 @@
   <PropertyGroup>
     <VSToolsPath Condition="'$(VSToolsPath)' == ''">$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v$(VisualStudioVersion)</VSToolsPath>
     <LangVersion>latest</LangVersion>
+    <!-- Target Visual Studio major version. The build script maps -VisualStudioMajorVersion to this property. -->
+    <RaVsVisualStudioMajorVersion Condition="'$(RaVsVisualStudioMajorVersion)' == ''">17</RaVsVisualStudioMajorVersion>
+    <RaVsSdkVersion Condition="'$(RaVsVisualStudioMajorVersion)' == '18'">18.12.1606</RaVsSdkVersion>
+    <RaVsSdkVersion Condition="'$(RaVsSdkVersion)' == ''">17.12.40392</RaVsSdkVersion>
+    <RaVsThreadingVersion Condition="'$(RaVsVisualStudioMajorVersion)' == '18'">18.12.1</RaVsThreadingVersion>
+    <RaVsThreadingVersion Condition="'$(RaVsThreadingVersion)' == ''">17.12.19</RaVsThreadingVersion>
+    <RaVsLanguageServerClientVersion Condition="'$(RaVsVisualStudioMajorVersion)' == '18'">18.12.55</RaVsLanguageServerClientVersion>
+    <RaVsLanguageServerClientVersion Condition="'$(RaVsLanguageServerClientVersion)' == ''">17.12.48</RaVsLanguageServerClientVersion>
+    <RaVsTestWindowInterfacesPath Condition="'$(RaVsVisualStudioMajorVersion)' == '18'">$(MSBuildToolsPath)\..\..\..\Common7\IDE\CommonExtensions\Microsoft\TestWindow\Microsoft.VisualStudio.TestWindow.Interfaces.dll</RaVsTestWindowInterfacesPath>
+    <RaVsTestWindowInterfacesPath Condition="'$(RaVsTestWindowInterfacesPath)' == ''">..\external\vs.17.11\Microsoft.VisualStudio.TestWindow.Interfaces.dll</RaVsTestWindowInterfacesPath>
+    <!-- InstalledProductRegistration is obsolete in the VS 18 SDK and lives in the VSIX manifest. -->
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(RaVsVisualStudioMajorVersion)' == '18'">
+    <!-- The VS 18 SDK brings a newer BannedApiAnalyzers that flags pre-existing SemaphoreSlim usage. -->
+    <NoWarn>$(NoWarn);RS0030</NoWarn>
   </PropertyGroup>
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -165,6 +181,7 @@
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Design" />
+    <Reference Include="System.Drawing" />
     <Reference Include="System.IO.Compression.FileSystem" />
     <Reference Include="System.Windows.Forms" />
   </ItemGroup>
@@ -174,16 +191,16 @@
     <PackageReference Include="System.Collections.Immutable" Version="8.0.0" />
     <Reference Include="Microsoft.VisualBasic" />
     <PackageReference Include="System.ComponentModel.Composition" Version="8.0.0" ExcludeAssets="runtime" />
-    <PackageReference Include="Microsoft.VisualStudio.Threading" Version="17.12.19" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.VisualStudio.Threading" Version="$(RaVsThreadingVersion)" ExcludeAssets="runtime" />
     <PackageReference Include="Microsoft.VisualStudio.Threading.Analyzers" Version="17.12.19">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
     </PackageReference>
     <Reference Include="Microsoft.VisualStudio.TestWindow.Interfaces">
-      <HintPath>..\external\vs.17.11\Microsoft.VisualStudio.TestWindow.Interfaces.dll</HintPath>
+      <HintPath>$(RaVsTestWindowInterfacesPath)</HintPath>
       <Private>false</Private>
     </Reference>
-    <PackageReference Include="Microsoft.VisualStudio.LanguageServer.Client" Version="17.12.48" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.VisualStudio.LanguageServer.Client" Version="$(RaVsLanguageServerClientVersion)" ExcludeAssets="runtime" />
     <PackageReference Include="Microsoft.VisualStudio.Workspace.Extensions.VS" Version="17.12.19" />
     <PackageReference Include="Microsoft.VisualStudio.Workspace.VSIntegration" Version="17.12.19" />
     <PackageReference Include="Community.VisualStudio.VSCT" Version="16.0.29.14">
@@ -192,7 +209,7 @@
     </PackageReference>
     <PackageReference Include="Community.VisualStudio.Toolkit.17" Version="17.0.551" />
     <PackageReference Include="Microsoft.TestPlatform.ObjectModel" Version="17.12.0" ExcludeAssets="runtime" />
-    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="17.12.40392" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.VisualStudio.SDK" Version="$(RaVsSdkVersion)" ExcludeAssets="runtime" />
     <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="18.9.820">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
@@ -233,5 +250,10 @@
   <!--
     Ensure this is always the last line.
   -->
+  <Target Name="RemoveComponentModelHost" BeforeTargets="ResolveAssemblyReferences" Condition="'$(RaVsVisualStudioMajorVersion)' == '18'">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.VisualStudio.ComponentModelHost'" />
+    </ItemGroup>
+  </Target>
   <Import Project="..\KS.Common.targets" />
 </Project>
