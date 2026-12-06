@@ -33,6 +33,7 @@ Write-Host "Using MSBuild: $msbuild"
     /p:Configuration=Release `
     /p:DeployExtension=false `
     "/p:RaVsProjectOutputRoot=$projectOutputRootWithSeparator" `
+    "/p:RaVsVisualStudioMajorVersion=$VisualStudioMajorVersion" `
     /verbosity:minimal
 if ($LASTEXITCODE -ne 0) {
     throw "MSBuild failed with exit code $LASTEXITCODE."
