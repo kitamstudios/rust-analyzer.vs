@@ -40,9 +40,21 @@ public class FileScanner : IFileScanner, IFileScannerUpToDateCheck
     public async Task<T> ScanContentAsync<T>(string filePath, CancellationToken cancellationToken)
         where T : class
     {
-        if (!await _availabilityPolicy.IsReadyAsync(
-                AutomaticRustPath.WorkspaceFileScanning,
-                cancellationToken))
+        var ready = false;
+        using (var waitCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
+        {
+            waitCancellation.CancelAfter(TimeSpan.FromSeconds(20));
+            try
+            {
+                ready = await _availabilityPolicy.WaitForReadyAsync(AutomaticRustPath.WorkspaceFileScanning, waitCancellation.Token);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                ready = _availabilityPolicy.IsReady(AutomaticRustPath.WorkspaceFileScanning);
+            }
+        }
+
+        if (!ready)
         {
             return null;
         }
